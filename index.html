@@ -65,13 +65,15 @@
         .btn-essay   { background: #e67e22; }
 
         /* 触屏设备：显示"确定"按钮，隐藏键盘快捷键提示 */
+        /* 电脑版保持原样；以下只在 iPad/手机等触屏设备生效 */
         .touch-only { display: none; }
         @media (hover: none) and (pointer: coarse) {
             .touch-only { display: block; }
+            .desktop-only { display: none; }
             .action-btn small, .sentence-judge-row small { display: none; }
+            .action-btn.sub-btn { background: #f1f3f2; color: #555; }
         }
         #btn-reveal, #btn-replay { width: 100%; margin-top: 14px; }
-        .action-btn.sub-btn { background: #f1f3f2; color: #555; }
         #sentence-answer { cursor: pointer; }
 
         /* ── Task 3 范文 ── */
@@ -392,9 +394,9 @@
         <!-- 句子模式 揭示区 -->
         <div id="sentence-reveal-area">
             <div id="sentence-hint">先开口说出法语，再按 Enter 或点击中文查看答案（之后按空格可再听一遍）</div>
-            <button class="action-btn sub-btn" id="btn-reveal" onclick="revealSentence()">👀 看答案 <small>Enter</small></button>
+            <button class="action-btn sub-btn touch-only" id="btn-reveal" onclick="revealSentence()">👀 看答案 <small>Enter</small></button>
             <div id="sentence-answer" onclick="speak(currentWord.fr)"></div>
-            <button class="action-btn sub-btn" id="btn-replay" onclick="speak(currentWord.fr)" style="display:none">🔊 再听一遍 <small>空格</small></button>
+            <button class="action-btn sub-btn touch-only" id="btn-replay" onclick="speak(currentWord.fr)">🔊 再听一遍 <small>空格</small></button>
             <div class="sentence-judge-row" id="sentence-judge-row">
                 <button class="btn-remembered" id="btn-remembered" onclick="sentenceJudge(true)">✅ 记住了 <small>←</small></button>
                 <button class="btn-forgotten"  id="btn-forgotten"  onclick="sentenceJudge(false)">❌ 没记住 <small>→</small></button>

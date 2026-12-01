@@ -192,7 +192,8 @@
                       '<div class="sentence-judge-row" style="display:flex">' +
                       '<button class="btn-remembered" onclick="essayJudgeSeg(true)">✅ 记住了 <small>←</small></button>' +
                       '<button class="btn-forgotten" onclick="essayJudgeSeg(false)">❌ 没记住 <small>→</small></button></div>' +
-                      '<button class="action-btn sub-btn" onclick="essaySay(' + i + ')">🔊 再听一遍 <small>空格</small></button>'
+                      '<p class="essay-note desktop-only">按空格再听一遍</p>' +
+                      '<button class="action-btn sub-btn touch-only" onclick="essaySay(' + i + ')">🔊 再听一遍</button>'
                     : '<div id="sentence-hint">先按提纲开口说这一段，再按 Enter 看法语</div>' +
                       '<button class="action-btn sub-btn" onclick="essayReveal()">看法语 <small>Enter</small></button>') +
                 '<p class="essay-note">已过 ' + doneCount + ' / ' + e.parts.length + ' 段</p>';

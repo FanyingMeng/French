@@ -537,7 +537,7 @@ function showSentenceUI() {
     dom.sentenceAnswer.style.display     = 'none';
     dom.sentenceJudgeRow.style.display   = 'none';
     dom.sentenceHint.style.display       = 'block';
-    document.getElementById('btn-reveal').style.display = 'block';
+    document.getElementById('btn-reveal').style.display = '';      // 触屏才显示（见 CSS .touch-only）
     document.getElementById('btn-replay').style.display = 'none';
     sentenceRevealed                     = false;
 }
@@ -694,7 +694,7 @@ function revealSentence() {
     dom.sentenceHint.style.display     = 'none';
     dom.sentenceJudgeRow.style.display = 'flex';
     document.getElementById('btn-reveal').style.display = 'none';
-    document.getElementById('btn-replay').style.display = 'block';
+    document.getElementById('btn-replay').style.display = '';      // 触屏才显示
 
     speak(currentWord.fr);
 }
