@@ -537,6 +537,8 @@ function showSentenceUI() {
     dom.sentenceAnswer.style.display     = 'none';
     dom.sentenceJudgeRow.style.display   = 'none';
     dom.sentenceHint.style.display       = 'block';
+    document.getElementById('btn-reveal').style.display = 'block';
+    document.getElementById('btn-replay').style.display = 'none';
     sentenceRevealed                     = false;
 }
 
@@ -617,7 +619,11 @@ function buildStreakBadge(wordId, overrideStreak) {
 
 // ─── 输入事件（单词/动词模式）────────────────────────────────
 dom.singleInp.onkeypress = function(e) {
-    if (e.key !== 'Enter') return;
+    if (e.key === 'Enter') submitWord();
+};
+
+// 提交拼写：键盘 Enter 或触屏"确定"按钮
+function submitWord() {
     if (dom.singleInp.readOnly) return;
     if (isSentenceMode()) return;
     if (!currentWord) return;
@@ -687,6 +693,8 @@ function revealSentence() {
     dom.sentenceAnswer.style.display   = 'block';
     dom.sentenceHint.style.display     = 'none';
     dom.sentenceJudgeRow.style.display = 'flex';
+    document.getElementById('btn-reveal').style.display = 'none';
+    document.getElementById('btn-replay').style.display = 'block';
 
     speak(currentWord.fr);
 }
@@ -971,6 +979,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 window.startApp       = startApp;
+window.submitWord     = submitWord;
+window.revealSentence = revealSentence;
 window.goHome         = goHome;
 window.openSettings   = openSettings;
 window.closeSettings  = closeSettings;

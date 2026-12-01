@@ -64,6 +64,15 @@
         .btn-sentence{ background: var(--sb-purple); }
         .btn-essay   { background: #e67e22; }
 
+        /* 触屏设备：显示"确定"按钮，隐藏键盘快捷键提示 */
+        .touch-only { display: none; }
+        @media (hover: none) and (pointer: coarse) {
+            .touch-only { display: block; }
+            .action-btn small, .sentence-judge-row small { display: none; }
+        }
+        #btn-reveal, #btn-replay { width: 100%; margin-top: 14px; }
+        #sentence-answer { cursor: pointer; }
+
         /* ── Task 3 范文 ── */
         #essay-area { text-align: left; }
         #essay-area .sentence-tag { margin: 0 auto 14px; }
@@ -375,12 +384,16 @@
         <div id="word-area">
             <input type="text" id="single-input" placeholder="输入法语拼写"
                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <!-- 触屏设备（iPad/手机）才显示：代替 Enter -->
+            <button class="action-btn touch-only" id="btn-submit" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="submitWord()">确定</button>
         </div>
 
         <!-- 句子模式 揭示区 -->
         <div id="sentence-reveal-area">
             <div id="sentence-hint">先开口说出法语，再按 Enter 或点击中文查看答案（之后按空格可再听一遍）</div>
-            <div id="sentence-answer"></div>
+            <button class="action-btn sub-btn" id="btn-reveal" onclick="revealSentence()">👀 看答案 <small>Enter</small></button>
+            <div id="sentence-answer" onclick="speak(currentWord.fr)"></div>
+            <button class="action-btn sub-btn" id="btn-replay" onclick="speak(currentWord.fr)" style="display:none">🔊 再听一遍 <small>空格</small></button>
             <div class="sentence-judge-row" id="sentence-judge-row">
                 <button class="btn-remembered" id="btn-remembered" onclick="sentenceJudge(true)">✅ 记住了 <small>←</small></button>
                 <button class="btn-forgotten"  id="btn-forgotten"  onclick="sentenceJudge(false)">❌ 没记住 <small>→</small></button>
