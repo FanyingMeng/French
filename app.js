@@ -571,16 +571,18 @@ function render() {
 
     if (queue.length === 0 && wrongBuffer.length === 0) {
         dom.cn.innerText = mainPool.size === 0 ? '今天没有到期的复习，也没有新内容了 👍' : '今日任务达成！🎉';
-        if (isSentenceMode()) {
-            dom.sentenceRevealArea.style.display = 'none';
-        } else {
-            dom.singleInp.style.display = 'none';
-        }
-        dom.finishArea.style.display = 'block';
+        // 完成页只留"返回主页"：输入框、触屏"确定"按钮、句子区全部收起
+        // （做完后再进来不会经过 showSentenceUI / showWordUI，所以两块都要在这里藏）
+        dom.wordArea.style.display           = 'none';
+        dom.sentenceRevealArea.style.display = 'none';
+        dom.finishArea.style.display         = 'block';
+        dom.cn.className                     = 'word-cn'; // 标题统一居中、黑色，不沿用上一题的样式
         clearCurrentSession();
         renderProgressHeader();
         return;
     }
+
+    dom.finishArea.style.display = 'none'; // 做完后又加量继续学：收起"打卡成功"
 
     // Fix 4: 先记录上一题再选下一题
     if (currentWord) {
