@@ -4231,7 +4231,7 @@
 {"id":4230,"cn":"汇集新闻","fr":"réunir les actualités","gender":"none"},
 {"id":4231,"cn":"一只鸭子","fr":"un canard","gender":"none"},
 {"id":4232,"cn":"一个入室窃贼","fr":"un cambrioleur","gender":"none"},
-{"id":4233,"cn":"一只有本事的鹦鹉（capable de faire：能做……）","fr":"un perroquet capable","gender":"none"},
+{"id":4233,"cn":"一只鹦鹉","fr":"un perroquet","gender":"m"},
 {"id":4234,"cn":"演奏一种乐器","fr":"jouer d'un instrument","gender":"none"},
 {"id":4235,"cn":"献血","fr":"donner son sang","gender":"none"},
 {"id":4236,"cn":"为了满足临时需要","fr":"afin de subvenir à des besoins ponctuels","gender":"none"},
