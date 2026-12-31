@@ -39,7 +39,8 @@ self.addEventListener('fetch', function(e) {
     e.respondWith(fetch(req).then(function(res) {
         if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then(function(c) { c.put(req, copy); });
+            // 去掉 ?v= 再存，新版本才会盖掉旧的，断网时不会拿到旧脚本
+            caches.open(CACHE).then(function(c) { c.put(url.origin + url.pathname, copy); });
         }
         return res;
     }).catch(function() {

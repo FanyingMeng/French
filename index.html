@@ -28,7 +28,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh; /* 内容比屏幕高时可以往下滚，不会把顶部裁掉 */
         }
 
         #mode-overlay {
@@ -64,7 +64,7 @@
         .btn-sentence{ background: var(--sb-purple); }
         .btn-essay   { background: #e67e22; }
 
-        /* 触屏设备：显示"确定"按钮，隐藏键盘快捷键提示 */
+        /* 触屏设备：显示"看答案 / 再听一遍"按钮，隐藏键盘快捷键提示 */
         /* 电脑版保持原样；以下只在 iPad/手机等触屏设备生效 */
         .touch-only { display: none; }
         @media (hover: none) and (pointer: coarse) {
@@ -296,6 +296,17 @@
             word-wrap: break-word;
         }
 
+        /* 单词 / 动词的答案：大字居中 */
+        #sentence-answer.word-answer {
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1.4;
+            text-align: center;
+        }
+        @media (max-width: 480px) {
+            #sentence-answer.word-answer { font-size: 24px; }
+        }
+
         /* 记住了 / 没记住 按钮 */
         .sentence-judge-row {
             display: none;
@@ -381,17 +392,9 @@
     <div class="header">待完成: <span id="count">0</span></div>
 
     <div id="learning-ui" style="display: flex; flex-direction: column;">
-        <div class="word-cn" id="display-cn" title="点击听发音">加载中...</div>
+        <div class="word-cn" id="display-cn" title="点击看答案，再点听发音">加载中...</div>
 
-        <!-- 普通单词 / 动词变位 输入区 -->
-        <div id="word-area">
-            <input type="text" id="single-input" placeholder="输入法语拼写"
-                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-            <!-- 触屏设备（iPad/手机）才显示：代替 Enter -->
-            <button class="action-btn touch-only" id="btn-submit" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="submitWord()">确定</button>
-        </div>
-
-        <!-- 句子模式 揭示区 -->
+        <!-- 答案揭示区（单词 / 动词 / 句子共用） -->
         <div id="sentence-reveal-area">
             <div id="sentence-hint">先开口说出法语，再按 Enter 或点击中文查看答案（之后按空格可再听一遍）</div>
             <button class="action-btn sub-btn touch-only" id="btn-reveal" onclick="revealSentence()">👀 看答案 <small>Enter</small></button>
@@ -415,7 +418,7 @@
     <div id="essay-area" style="display:none"></div>
 </div>
 
-<script src="app.js" defer></script>
+<script src="app.js?v=20261231" defer></script>
 <script src="essay.js" defer></script>
 </body>
 </html>

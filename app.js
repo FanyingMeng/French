@@ -2,9 +2,10 @@
 //  法语单词/动词/句子练习 — 核心逻辑
 //
 //  模式说明：
-//   'word'     普通单词：显示中文 → 输入法语拼写
-//   'verb'     动词变位：显示中文 → 输入法语拼写
-//   'sentence' 背诵句子（TCF 口语）：显示中文 → Enter 揭示答案 → 自评
+//   'word'     普通单词
+//   'verb'     动词变位
+//   'sentence' 背诵句子（TCF 口语）
+//   三个模式练法一样：显示中文 → 开口说 → Enter 揭示答案 → 自评（见 Fix 20）
 //
 //  Bug 修复清单（相比原始版本）：
 //   Fix 1. forceCorrect 订正成功后 mainAnsweredCount++
@@ -35,6 +36,11 @@
 //   Fix 18. 间隔 ≥ 7 天的复习在 ±15% 范围内挑最空的一天，把每天的量摊平。
 //   Fix 19. 扇贝式：设置是"每日新词数"，到期复习全部出现（不封顶、不积压）。
 //           当天中途重算题库时，今天已经学过的新词也算进当天的新词数里。
+//
+//  2026-12-31：
+//   Fix 20. 单词/动词不再打字默写，改成和句子一样口头背。打字相关的代码
+//           （输入框、拼写比较、强制订正，即上面的 Fix 1/14）已删除。
+//           进度、每日题库、间隔规则都没变，之前的学习记录照常使用。
 // ═══════════════════════════════════════════════════════════════
 
 let currentData = [];
@@ -45,11 +51,10 @@ let answeredIds = new Set();
 
 let currentMode        = null;
 let currentWord        = null;
-let forceCorrectWordId = null;
 let mainPool           = new Set();
 let mainAnsweredCount  = 0;
 
-// 句子模式专用：当前句子是否已翻开答案
+// 当前卡片是否已翻开答案
 let sentenceRevealed = false;
 
 let nextTimer = null;
@@ -64,15 +69,13 @@ try {
         localStorage.setItem('fr_migr_sentence30', '1');
     }
 } catch (e) {}
-const FIRST_CORRECT_LEVEL = 3;    // 新词一次拼对直接跳到这一档（SRS_INTERVALS[3] = 7 天）
+const FIRST_CORRECT_LEVEL = 3;    // 新词第一次就说对直接跳到这一档（SRS_INTERVALS[3] = 7 天）
 const NEXT_DELAY          = 1200;
 const NEW_WORD_INTERVAL   = 3;
 const WRONG_BACKLOG_LIMIT = 2;
 
 const dom = {
     cn:                 document.getElementById('display-cn'),
-    singleInp:          document.getElementById('single-input'),
-    wordArea:           document.getElementById('word-area'),
     feedback:           document.getElementById('feedback'),
     count:              document.getElementById('count'),
     modal:              document.getElementById('modal'),
@@ -91,29 +94,9 @@ function isSentenceMode() {
     return currentMode === 'sentence';
 }
 
-// ─── Fix 14: 输入比较 ──────────────────────────────────────────
-function normalizeAnswer(s) {
-    return (s || '')
-        .normalize('NFC')
-        .toLowerCase()
-        .replace(/[’‘`´ʼ]/g, "'")
-        .replace(/\s*'\s*/g, "'")
-        .replace(/[.!?。！？]+$/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
-function stripAccents(s) {
-    return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae');
-}
-
-// 返回 'ok' | 'accent'（只有重音不对）| 'wrong'
-function compareAnswer(input, correct) {
-    const a = normalizeAnswer(input);
-    const b = normalizeAnswer(correct);
-    if (a === b) return 'ok';
-    if (stripAccents(a) === stripAccents(b)) return 'accent';
-    return 'wrong';
+// 单词 / 动词 / 句子：看中文 → 开口说 → 翻答案 → 自评（范文模式在 essay.js 里，自己管键盘）
+function isCardMode() {
+    return currentMode === 'word' || currentMode === 'verb' || currentMode === 'sentence';
 }
 
 // ─── Fix 13: 预生成 mp3 ────────────────────────────────────────
@@ -263,7 +246,7 @@ function balancedDueDate(srs, interval) {
 }
 
 // 一遍就答对（没进过错题本）：按等级表往后推进一档，间隔变长
-// Fix 17: 单词/动词的新词第一次就拼对，直接跳到 7 天那一档
+// Fix 17: 单词/动词的新词第一次就说对，直接跳到 7 天那一档
 function srsAdvance(mode, wordId) {
     const srs   = loadSRS(mode);
     const cur   = srs[wordId];
@@ -274,7 +257,7 @@ function srsAdvance(mode, wordId) {
     saveSRS(mode, srs);
 }
 
-// Fix 12: 答错、订正后才过关：降两级，明天必然再见
+// Fix 12: 没记住、重新连对两次后才过关：降两级，明天必然再见
 function srsLapse(mode, wordId) {
     const srs   = loadSRS(mode);
     const cur   = srs[wordId];
@@ -475,7 +458,6 @@ function buildQueue(newLimit) {
 
                 mainAnsweredCount  = session.mainAnsweredCount;
                 answeredIds        = new Set(session.answeredIds || []);
-                forceCorrectWordId = null;
                 recentWords        = [];
                 wrongBuffer        = wrongBuffer.filter(w => mainPool.has(w.id));
 
@@ -492,7 +474,6 @@ function buildQueue(newLimit) {
         wrongBuffer        = [];
         recentWords        = [];
         answeredIds        = new Set(fullTodayQueue.filter(w => doneToday.has(w.id)).map(w => w.id));
-        forceCorrectWordId = null;
         mainAnsweredCount  = 0;
         clearCurrentSession();
     }
@@ -508,18 +489,8 @@ function pickNextWord() {
         if (queue.length === 0 || mainAnsweredCount >= interval) {
             const recentlySeen = recentWords.slice(-2);
 
-            let idx = wrongBuffer.findIndex(function(w) {
-                return w.id !== forceCorrectWordId && !recentlySeen.includes(w.id);
-            });
-
-            if (idx === -1) {
-                idx = wrongBuffer.findIndex(function(w) { return w.id !== forceCorrectWordId; });
-            }
-
-            if (idx === -1) {
-                if (queue.length > 0) return queue[0];
-                idx = 0;
-            }
+            let idx = wrongBuffer.findIndex(function(w) { return !recentlySeen.includes(w.id); });
+            if (idx === -1) idx = 0;
 
             return wrongBuffer[idx] || queue[0] || null;
         }
@@ -530,21 +501,16 @@ function pickNextWord() {
     return wrongBuffer[0] || null;
 }
 
-// ─── 句子模式 UI 切换 ──────────────────────────────────────────
-function showSentenceUI() {
-    dom.wordArea.style.display           = 'none';
+// ─── 卡片 UI：回到"还没翻答案"的状态 ───────────────────────────
+function showCardUI() {
     dom.sentenceRevealArea.style.display = 'flex';
     dom.sentenceAnswer.style.display     = 'none';
+    dom.sentenceAnswer.classList.toggle('word-answer', !isSentenceMode()); // 单词/动词：大字居中
     dom.sentenceJudgeRow.style.display   = 'none';
     dom.sentenceHint.style.display       = 'block';
     document.getElementById('btn-reveal').style.display = '';      // 触屏才显示（见 CSS .touch-only）
     document.getElementById('btn-replay').style.display = 'none';
     sentenceRevealed                     = false;
-}
-
-function showWordUI() {
-    dom.wordArea.style.display           = 'block';
-    dom.sentenceRevealArea.style.display = 'none';
 }
 
 // ─── 卡片内容 ──────────────────────────────────────────────────
@@ -571,9 +537,7 @@ function render() {
 
     if (queue.length === 0 && wrongBuffer.length === 0) {
         dom.cn.innerText = mainPool.size === 0 ? '今天没有到期的复习，也没有新内容了 👍' : '今日任务达成！🎉';
-        // 完成页只留"返回主页"：输入框、触屏"确定"按钮、句子区全部收起
-        // （做完后再进来不会经过 showSentenceUI / showWordUI，所以两块都要在这里藏）
-        dom.wordArea.style.display           = 'none';
+        // 完成页只留"返回主页"，答案区收起
         dom.sentenceRevealArea.style.display = 'none';
         dom.finishArea.style.display         = 'block';
         dom.cn.className                     = 'word-cn'; // 标题统一居中、黑色，不沿用上一题的样式
@@ -596,17 +560,11 @@ function render() {
     dom.cn.className = 'word-cn';
     if (isSentenceMode()) {
         dom.cn.classList.add('sentence-mode');
-        showSentenceUI();
     } else {
         if (currentWord.gender === 'f')      dom.cn.classList.add('gender-f');
         else if (currentWord.gender === 'm') dom.cn.classList.add('gender-m');
-        showWordUI();
-        dom.singleInp.readOnly      = false;
-        dom.singleInp.style.opacity = '1';
-        dom.singleInp.value         = '';
-        dom.singleInp.style.display = '';
-        dom.singleInp.focus();
     }
+    showCardUI();
 
     dom.cn.innerHTML = cardHTML(currentWord);
 }
@@ -619,54 +577,10 @@ function buildStreakBadge(wordId, overrideStreak) {
     return '<span class="streak-badge">' + streak + '/2</span>';
 }
 
-// ─── 输入事件（单词/动词模式）────────────────────────────────
-dom.singleInp.onkeypress = function(e) {
-    if (e.key === 'Enter') submitWord();
-};
-
-// 提交拼写：键盘 Enter 或触屏"确定"按钮
-function submitWord() {
-    if (dom.singleInp.readOnly) return;
-    if (isSentenceMode()) return;
-    if (!currentWord) return;
-
-    const input  = dom.singleInp.value;
-    const result = compareAnswer(input, currentWord.fr);
-
-    // 强制订正期
-    if (forceCorrectWordId === currentWord.id) {
-        if (result === 'ok') {
-            forceCorrectWordId = null;
-            mainAnsweredCount++; // Fix 1
-
-            showMsg('✔ 订正完成', 'success');
-            speak(currentWord.fr);
-
-            dom.singleInp.readOnly      = true;
-            dom.singleInp.style.opacity = '0.7';
-            dom.singleInp.value         = '';
-
-            saveCurrentSession();
-            nextTimer = setTimeout(function() { render(); }, NEXT_DELAY);
-        } else {
-            showMsg(result === 'accent' ? '⚠️ 注意重音，再试一次' : '❌ 再试一次', 'error');
-            dom.singleInp.value = '';
-        }
-        return;
-    }
-
-    speak(currentWord.fr);
-    if (result === 'ok') {
-        handleCorrect();
-    } else {
-        handleWrong(currentWord.fr, result === 'accent');
-    }
-};
-
-// ─── 句子模式：键盘 ──────────────────────────────────────────
+// ─── 键盘 ──────────────────────────────────────────
 //  Enter 揭示答案；揭示后按 ← = 记住了，→ = 没记住；空格 = 再听一遍
 document.addEventListener('keydown', function(e) {
-    if (!isSentenceMode() || !currentWord) return;
+    if (!isCardMode() || !currentWord) return;
     if (dom.modal.style.display === 'block') return;
     if (e.key === ' ' && sentenceRevealed) {
         e.preventDefault();
@@ -701,7 +615,7 @@ function revealSentence() {
     speak(currentWord.fr);
 }
 
-// ─── 句子自评（记住了 / 没记住）──────────────────────────────
+// ─── 自评（记住了 / 没记住）──────────────────────────────
 function sentenceJudge(remembered) {
     if (!currentWord) return;
 
@@ -764,33 +678,7 @@ function handleCorrect() {
     updateCount();
     saveCurrentSession();
 
-    if (!isSentenceMode()) {
-        dom.singleInp.readOnly      = true;
-        dom.singleInp.style.opacity = '0.7';
-    }
-
     nextTimer = setTimeout(function() { render(); }, NEXT_DELAY);
-}
-
-// ─── 答错处理（单词/动词模式）────────────────────────────────
-function handleWrong(correct, accentOnly) {
-    const qi = queue.findIndex(function(w) { return w.id === currentWord.id; });
-    if (qi !== -1) queue.splice(qi, 1);
-
-    const wi = wrongBuffer.findIndex(function(w) { return w.id === currentWord.id; });
-    if (wi === -1) {
-        wrongBuffer.push(Object.assign({}, currentWord, { streak: 0 }));
-    } else {
-        wrongBuffer[wi].streak = 0;
-    }
-
-    forceCorrectWordId = currentWord.id;
-    mainAnsweredCount  = 0;
-
-    showMsg((accentOnly ? '⚠️ 重音不对，正确是: ' : '正确答案: ') + correct, 'error');
-    saveCurrentSession();
-
-    dom.cn.innerHTML = cardHTML(currentWord, 0);
 }
 
 // ─── 计数 ──────────────────────────────────────────────────────
@@ -843,7 +731,6 @@ function goHome() {
 
     currentMode        = null;
     currentWord        = null;
-    forceCorrectWordId = null;
     queue = []; wrongBuffer = []; recentWords = [];
     answeredIds = new Set(); mainPool = new Set();
 
@@ -853,9 +740,6 @@ function goHome() {
     dom.progressInfo.textContent         = '';
     dom.finishArea.style.display         = 'none';
     dom.sentenceRevealArea.style.display = 'none';
-    dom.wordArea.style.display           = 'block';
-    dom.singleInp.value                  = '';
-    dom.singleInp.blur();
     dom.modeOverlay.style.display        = 'flex';
 }
 
@@ -969,7 +853,7 @@ function fallbackTTS(text) {
 
 dom.cn.onclick = function() {
     if (!currentWord) return;
-    if (isSentenceMode() && !sentenceRevealed) revealSentence();
+    if (!sentenceRevealed) revealSentence();
     else speak(currentWord.fr);
 };
 
@@ -981,7 +865,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 window.startApp       = startApp;
-window.submitWord     = submitWord;
 window.revealSentence = revealSentence;
 window.goHome         = goHome;
 window.openSettings   = openSettings;
