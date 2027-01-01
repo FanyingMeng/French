@@ -76,34 +76,37 @@
         #btn-reveal, #btn-replay { width: 100%; margin-top: 14px; }
         #sentence-answer { cursor: pointer; }
 
-        /* ── Task 3 范文 ── */
+        /* ── Task 3 观点卡 ── */
+        .t3-label { font-size: 13px; font-weight: bold; color: #e67e22; margin-bottom: 6px; }
+        .t3-label span { font-weight: normal; color: #aaa; margin-left: 8px; }
+        .t3-q { font-size: 17px; font-weight: 600; line-height: 1.45; background: #fdf3e8; padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; }
+        .t3-q small { display: block; font-size: 13px; font-weight: normal; color: #888; margin-top: 4px; }
+        .word-cn .t3-ex { font-size: 18px; font-weight: normal; color: #555; margin-top: 10px; }
+        .word-cn .t3-ex b { font-size: 12px; font-weight: normal; color: #e67e22; background: #fdf3e8; padding: 2px 8px; border-radius: 8px; margin-right: 8px; vertical-align: 2px; }
+        #sentence-answer .t3-ex { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #d5e5d5; }
+        #t3-finish { text-align: left; margin-top: 18px; }
+        #t3-finish:not(:empty) ~ .action-btn { background: #f1f3f2; color: #555; margin-top: 12px; }
+
+        /* 连起来说 */
         #essay-area { text-align: left; }
-        #essay-area .sentence-tag { margin: 0 auto 14px; }
-        .essay-title { font-size: 22px; font-weight: bold; color: #2c3e50; text-align: center; margin-bottom: 14px; }
-        .essay-q { font-size: 19px; color: #2c3e50; line-height: 1.5; cursor: pointer; background: #fdf3e8; padding: 12px 16px; border-radius: 12px; }
-        .essay-qcn { font-size: 14px; color: #888; margin: 8px 2px 14px; }
-        .essay-plan { font-size: 13px; color: #aaa; text-align: center; margin-bottom: 10px; }
-        .essay-plan span { color: #e67e22; }
-        .essay-note { font-size: 13px; color: #aaa; text-align: center; }
+        #essay-area .action-btn.sub-btn { background: #f1f3f2; color: #555; }
+        #essay-area .action-btn.recording { background: #ffe9e9; color: var(--sb-red); }
+        .essay-q { font-size: 19px; color: #2c3e50; line-height: 1.5; background: #fdf3e8; padding: 12px 16px; border-radius: 12px; }
+        #essay-area .essay-q { cursor: pointer; }
+        .essay-qcn { font-size: 14px; color: #888; margin: 8px 2px 14px; line-height: 1.5; }
+        .essay-note { font-size: 13px; color: #999; text-align: center; }
         .essay-row { display: flex; gap: 10px; flex-wrap: wrap; }
-        .essay-row .action-btn { flex: 1; min-width: 160px; }
-        .essay-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
-        .essay-dots span { font-size: 12px; padding: 3px 10px; border-radius: 10px; background: #f1f3f2; color: #aaa; }
-        .essay-dots span.on { background: #e67e22; color: white; }
-        .essay-dots span.ok { background: #e8f8ef; color: var(--sb-green); }
-        .essay-seg-label { font-size: 13px; color: #e67e22; font-weight: bold; margin-bottom: 6px; }
-        .essay-outline { font-size: 18px; color: #2c3e50; line-height: 1.6; margin-bottom: 16px; }
-        .essay-fr { font-size: 17px; line-height: 1.7; color: #2c3e50; background: #f4f9f4; padding: 14px 16px; border-radius: 12px; cursor: pointer; }
-        #essay-area #sentence-hint { text-align: center; margin: 10px 0; }
+        .essay-row .action-btn { flex: 1; min-width: 130px; margin-top: 12px; }
+        .essay-row .action-btn:not(.sub-btn) { flex-basis: 100%; }
+        .t3-plan { font-size: 16px; color: #2c3e50; }
+        .t3-plan summary { cursor: pointer; color: #e67e22; font-size: 14px; }
+        .t3-plan ol { margin: 10px 0 0; padding-left: 24px; line-height: 1.9; }
+        .t3-plan i { color: #888; margin-right: 4px; }
         .essay-timer { font-size: 34px; font-weight: bold; text-align: center; color: #bbb; margin: 18px 0 6px; font-variant-numeric: tabular-nums; }
         .essay-timer.good { color: var(--sb-green); }
         .essay-timer.over { color: var(--sb-red); }
-        .action-btn.recording { background: #ffe9e9; color: var(--sb-red); }
-        .essay-full-part { font-size: 15px; line-height: 1.7; color: #2c3e50; margin: 10px 0; }
-        .essay-full-part b { color: #e67e22; cursor: pointer; margin-right: 4px; }
-        .essay-more { margin: 12px 0; font-size: 14px; color: #555; }
-        .essay-more summary { cursor: pointer; color: #e67e22; }
-        .essay-done { color: var(--sb-green); text-align: center; }
+        .essay-full-part { font-size: 16px; line-height: 1.7; color: #2c3e50; margin: 12px 0; }
+        .essay-full-part b { color: #e67e22; cursor: pointer; margin-right: 4px; font-size: 14px; }
 
         .mode-btn:hover {
             opacity: .9;
@@ -307,6 +310,13 @@
             #sentence-answer.word-answer { font-size: 24px; }
         }
 
+        @media (max-width: 480px) {
+            .word-cn.t3-mode { font-size: 19px; margin-bottom: 20px; }
+            .word-cn.t3-mode .t3-ex { font-size: 16px; }
+            .word-cn.t3-mode .t3-q { font-size: 16px; }
+            #sentence-answer.t3-answer { font-size: 17px; line-height: 1.5; padding: 12px 14px; }
+        }
+
         /* 记住了 / 没记住 按钮 */
         .sentence-judge-row {
             display: none;
@@ -324,6 +334,11 @@
             font-weight: bold;
             cursor: pointer;
             transition: .15s;
+        }
+
+        /* 触屏：卡片比屏幕长时，按钮固定在屏幕底部，不用往下滚 */
+        @media (hover: none) and (pointer: coarse) {
+            #sentence-judge-row { position: sticky; bottom: 0; background: white; padding: 10px 0; margin-top: 8px; }
         }
 
         .btn-remembered {
@@ -381,7 +396,7 @@
         <button class="mode-btn btn-word"     onclick="startApp('word')">📖 普通单词</button>
         <button class="mode-btn btn-verb"     onclick="startApp('verb')">🔄 动词变位</button>
         <button class="mode-btn btn-sentence" onclick="startApp('sentence')">💬 TCF 口语句子</button>
-        <button class="mode-btn btn-essay"    onclick="startEssay()">📝 TCF Task 3 范文</button>
+        <button class="mode-btn btn-essay"    onclick="startApp('t3')">📝 TCF Task 3 观点</button>
     </div>
 
     <div class="home-btn" onclick="goHome()" title="返回主页（Esc）">← 主页</div>
@@ -410,15 +425,16 @@
 
         <div id="finish-area" style="display:none">
             <h3 style="color:var(--sb-green)">打卡成功！🎉</h3>
+            <div id="t3-finish" style="display:none"></div>
             <button class="action-btn" onclick="goHome()">返回主页</button>
         </div>
     </div>
 
-    <!-- Task 3 范文背诵 -->
+    <!-- Task 3：连起来说 -->
     <div id="essay-area" style="display:none"></div>
 </div>
 
-<script src="app.js?v=20261231" defer></script>
-<script src="essay.js" defer></script>
+<script src="app.js?v=20261231b" defer></script>
+<script src="t3.js?v=20261231b" defer></script>
 </body>
 </html>

@@ -5,7 +5,8 @@
 //   'word'     普通单词
 //   'verb'     动词变位
 //   'sentence' 背诵句子（TCF 口语）
-//   三个模式练法一样：显示中文 → 开口说 → Enter 揭示答案 → 自评（见 Fix 20）
+//   't3'       TCF Task 3 观点卡（卡片内容和"连起来说"在 t3.js 里）
+//   四个模式练法一样：显示中文 → 开口说 → Enter 揭示答案 → 自评（见 Fix 20）
 //
 //  Bug 修复清单（相比原始版本）：
 //   Fix 1. forceCorrect 订正成功后 mainAnsweredCount++
@@ -41,6 +42,8 @@
 //   Fix 20. 单词/动词不再打字默写，改成和句子一样口头背。打字相关的代码
 //           （输入框、拼写比较、强制订正，即上面的 Fix 1/14）已删除。
 //           进度、每日题库、间隔规则都没变，之前的学习记录照常使用。
+//   Fix 21. Task 3 整篇范文改成观点卡（一个观点 + 一个例子 = 一张卡，开头、
+//           结尾单独成卡），和句子用同一套流程。旧范文存档在 archive/。
 // ═══════════════════════════════════════════════════════════════
 
 let currentData = [];
@@ -61,7 +64,7 @@ let nextTimer = null;
 
 let todayProgressInfo = null; // { newIds: [...], reviewIds: [...] }
 
-const NEW_DEFAULT         = { word: 100, verb: 50, sentence: 30 };
+const NEW_DEFAULT         = { word: 100, verb: 50, sentence: 30, t3: 10 };
 // 一次性调整：句子每日新学改为 30（之前在设置里保存过的数值也改成 30，之后再改设置照常生效）
 try {
     if (!localStorage.getItem('fr_migr_sentence30')) {
@@ -94,9 +97,13 @@ function isSentenceMode() {
     return currentMode === 'sentence';
 }
 
-// 单词 / 动词 / 句子：看中文 → 开口说 → 翻答案 → 自评（范文模式在 essay.js 里，自己管键盘）
-function isCardMode() {
-    return currentMode === 'word' || currentMode === 'verb' || currentMode === 'sentence';
+function isT3Mode() {
+    return currentMode === 't3';
+}
+
+// 内容是整句话的模式：字小一点、靠左，新内容按顺序出、第一次记住了从 1 天开始
+function isLongMode(mode) {
+    return mode === 'sentence' || mode === 't3';
 }
 
 // ─── Fix 13: 预生成 mp3 ────────────────────────────────────────
@@ -155,7 +162,7 @@ async function speak(text) {
     if (!text) return;
     if (playMp3(text)) return;
 
-    if (isSentenceMode()) {
+    if (isLongMode(currentMode)) {
         // 词典没有整句录音，句子直接用本地语音
         fallbackTTS(text);
         return;
@@ -252,7 +259,7 @@ function srsAdvance(mode, wordId) {
     const cur   = srs[wordId];
     let level;
     if (cur) level = Math.min((cur.level || 0) + 1, SRS_INTERVALS.length - 1);
-    else     level = mode === 'sentence' ? 0 : FIRST_CORRECT_LEVEL;
+    else     level = isLongMode(mode) ? 0 : FIRST_CORRECT_LEVEL;
     srs[wordId] = { level: level, dueDate: balancedDueDate(srs, SRS_INTERVALS[level]) };
     saveSRS(mode, srs);
 }
@@ -351,9 +358,9 @@ function buildTodayQueueSRS(allWords, mode, newLimit) {
             pseudoRandom(dateSeed + a.id + 999) - pseudoRandom(dateSeed + b.id + 999));
     };
 
-    // ③ 出场顺序：句子模式复习打乱、新句保持话题顺序（同一话题连着学）；
+    // ③ 出场顺序：句子 / 观点卡复习打乱、新的保持话题顺序（同一话题连着学）；
     //    单词/动词全部打乱（确定性伪随机，同一天多次打开顺序一致）
-    if (mode === 'sentence') {
+    if (isLongMode(mode)) {
         return shuffle(reviewSelected).concat(newSelected);
     }
     return shuffle(reviewSelected.concat(newSelected));
@@ -505,7 +512,8 @@ function pickNextWord() {
 function showCardUI() {
     dom.sentenceRevealArea.style.display = 'flex';
     dom.sentenceAnswer.style.display     = 'none';
-    dom.sentenceAnswer.classList.toggle('word-answer', !isSentenceMode()); // 单词/动词：大字居中
+    dom.sentenceAnswer.classList.toggle('word-answer', !isLongMode(currentMode)); // 单词/动词：大字居中
+    dom.sentenceAnswer.classList.toggle('t3-answer', isT3Mode());
     dom.sentenceJudgeRow.style.display   = 'none';
     dom.sentenceHint.style.display       = 'block';
     document.getElementById('btn-reveal').style.display = '';      // 触屏才显示（见 CSS .touch-only）
@@ -522,6 +530,7 @@ function escapeHtml(s) {
 
 // Fix 15: 句子卡片上方显示话题标签
 function cardHTML(word, overrideStreak) {
+    if (isT3Mode()) return t3CardFront(word) + buildStreakBadge(word.id, overrideStreak);
     let tag = '';
     if (isSentenceMode() && word.topic) {
         tag = '<div class="sentence-tag">' +
@@ -534,6 +543,7 @@ function cardHTML(word, overrideStreak) {
 function render() {
     clearTimeout(nextTimer);
     dom.feedback.innerText = '';
+    if (window.t3Exit) t3Exit();
 
     if (queue.length === 0 && wrongBuffer.length === 0) {
         dom.cn.innerText = mainPool.size === 0 ? '今天没有到期的复习，也没有新内容了 👍' : '今日任务达成！🎉';
@@ -543,6 +553,10 @@ function render() {
         dom.cn.className                     = 'word-cn'; // 标题统一居中、黑色，不沿用上一题的样式
         clearCurrentSession();
         renderProgressHeader();
+        if (isT3Mode()) {
+            currentWord = null; // 之后的按键交给 t3.js（连起来说）
+            t3Finish();
+        }
         return;
     }
 
@@ -558,8 +572,9 @@ function render() {
     if (!currentWord) return;
 
     dom.cn.className = 'word-cn';
-    if (isSentenceMode()) {
+    if (isLongMode(currentMode)) {
         dom.cn.classList.add('sentence-mode');
+        if (isT3Mode()) dom.cn.classList.add('t3-mode');
     } else {
         if (currentWord.gender === 'f')      dom.cn.classList.add('gender-f');
         else if (currentWord.gender === 'm') dom.cn.classList.add('gender-m');
@@ -580,7 +595,7 @@ function buildStreakBadge(wordId, overrideStreak) {
 // ─── 键盘 ──────────────────────────────────────────
 //  Enter 揭示答案；揭示后按 ← = 记住了，→ = 没记住；空格 = 再听一遍
 document.addEventListener('keydown', function(e) {
-    if (!isCardMode() || !currentWord) return;
+    if (!currentWord) return;
     if (dom.modal.style.display === 'block') return;
     if (e.key === ' ' && sentenceRevealed) {
         e.preventDefault();
@@ -604,7 +619,8 @@ function revealSentence() {
     if (sentenceRevealed) return;
     sentenceRevealed = true;
 
-    dom.sentenceAnswer.innerText       = currentWord.fr;
+    if (isT3Mode()) dom.sentenceAnswer.innerHTML = t3CardBack(currentWord);
+    else            dom.sentenceAnswer.innerText = currentWord.fr;
     dom.sentenceAnswer.title           = '按空格或点击再听一遍';
     dom.sentenceAnswer.style.display   = 'block';
     dom.sentenceHint.style.display     = 'none';
@@ -704,14 +720,17 @@ async function startApp(mode) {
     let fileName;
     if (mode === 'verb')          fileName = 'verbs.json';
     else if (mode === 'sentence') fileName = 'sentences.json';
+    else if (mode === 't3')       fileName = 't3.json';
     else                          fileName = 'words.json';
 
     const newLimit = getNewLimit(mode);
     dom.limitInp.value = newLimit;
-    document.getElementById('limit-label').textContent = '每日新词数（到期复习全部出现）：';
+    document.getElementById('limit-label').textContent =
+        (mode === 't3' ? '每日新卡数' : '每日新词数') + '（到期复习全部出现）：';
 
     const [res] = await Promise.all([fetch(fileName), loadAudioIndex()]);
-    currentData = await res.json();
+    const json  = await res.json();
+    currentData = mode === 't3' ? t3Load(json) : json;
 
     dom.modeOverlay.style.display = 'none';
 
@@ -724,7 +743,7 @@ async function startApp(mode) {
 //  进度每答一题就已经保存（SRS + 当天快照），回主页再进来会接着做
 function goHome() {
     clearTimeout(nextTimer);
-    if (window.essayExit) essayExit();
+    if (window.t3Exit) t3Exit();
     if (window.currentAudio) window.currentAudio.pause();
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     closeSettings();
@@ -762,11 +781,6 @@ function closeSettings() {
 
 function saveSettings() {
     if (!currentMode) { closeSettings(); return; }
-    if (currentMode === 'essay') {
-        essaySaveSettings(parseInt(dom.limitInp.value) || 1);
-        closeSettings();
-        return;
-    }
     const val = parseInt(dom.limitInp.value) || NEW_DEFAULT[currentMode] || 20;
     localStorage.setItem('fr_new_' + currentMode, val);
     clearCurrentSession();

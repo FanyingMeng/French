@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-为 words.json / verbs.json / sentences.json 生成发音 mp3（免费，不需要任何账号）。
+为 words.json / verbs.json / sentences.json / t3.json 生成发音 mp3（免费，不需要任何账号）。
 
 用的是 edge-tts（微软 Edge 浏览器"大声朗读"背后的神经语音）。
 - 文件名 = 法语文本的 FNV-1a 32 位哈希，和 app.js 里的 audioKey() 完全一致
@@ -27,7 +27,7 @@ import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUDIO_DIR = os.path.join(ROOT, 'audio')
-SOURCES = {'word': 'words.json', 'verb': 'verbs.json', 'sentence': 'sentences.json', 'essay': 'essays.json'}
+SOURCES = {'word': 'words.json', 'verb': 'verbs.json', 'sentence': 'sentences.json', 't3': 't3.json'}
 # 发音修正表：{"页面上显示的法语": "实际让语音朗读的文字"}。
 # 某条读错时在这里加一行，推送后只会重新生成这几条。
 OVERRIDES_FILE = os.path.join(ROOT, 'tools', 'tts_overrides.json')
@@ -78,15 +78,15 @@ def collect(only):
             continue
         with open(os.path.join(ROOT, fname), encoding='utf-8') as f:
             items = json.load(f)
-            if kind == 'essay':  # 范文：题目 + 每一段，都按句子语速朗读
-                items = [{'fr': e['question']} for e in items] + \
-                        [{'fr': p['fr']} for e in items for p in e['parts']]
+            if kind == 't3':  # Task 3：每种问法 + 每张卡（观点和例子连着读），都按句子语速朗读
+                items = [{'fr': q['fr'][0]} for q in items['questions']] + \
+                        [{'fr': c['fr'] + (' ' + c['ex'] if c.get('ex') else '')} for c in items['cards']]
             for item in items:
                 text = normalize_for_audio(item.get('fr', ''))
                 if text:
                     # 句子优先：同一文本既是单词又是句子时，按句子语速生成
                     k = audio_key(text)
-                    if k not in jobs or kind in ('sentence', 'essay'):
+                    if k not in jobs or kind in ('sentence', 't3'):
                         jobs[k] = (text, kind)
     return jobs
 
@@ -156,7 +156,7 @@ async def main():
         async with sem:
             path = os.path.join(AUDIO_DIR, key + '.mp3')
             tmp = path + '.part'
-            rate = args.sentence_rate if kind in ('sentence', 'essay') else args.word_rate
+            rate = args.sentence_rate if kind in ('sentence', 't3') else args.word_rate
             for attempt in range(4):
                 try:
                     voice, spoken = args.voice, text
